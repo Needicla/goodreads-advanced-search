@@ -3,6 +3,7 @@ import axios from 'axios'
 import { importBooksPage, parseGenres, HardcoverRateLimitError, ALL_BOOKS } from '@/lib/hardcover'
 import { getDb } from '@/lib/mongodb'
 import { makeDb, makeCollection, type MockCollection } from '../helpers/mockDb'
+import { REAL_CACHED_TAGS } from '../helpers/hardcoverPayload'
 
 vi.mock('axios', () => ({ default: { post: vi.fn() } }))
 vi.mock('@/lib/mongodb', () => ({ getDb: vi.fn() }))
@@ -65,6 +66,32 @@ describe('parseGenres', () => {
   })
 })
 
+// Guards the assumption the whole importer rests on: that Hardcover keys
+// cached_tags by category name and exposes a "Genre" category distinct from
+// Tag / Mood / Content Warning.
+describe('parseGenres against real Hardcover payloads', () => {
+  it('extracts only Genre-category slugs from every captured book', () => {
+    for (const { title, cached_tags: tags } of REAL_CACHED_TAGS) {
+      const genres = parseGenres(tags)
+      const expected = (tags as Record<string, { tagSlug: string }[]>).Genre.map((g) => g.tagSlug)
+      expect(genres, title).toEqual(expected)
+      expect(genres.length, title).toBeGreaterThan(0)
+    }
+  })
+
+  it('excludes mood and content-warning tags that share the same blob', () => {
+    for (const { title, cached_tags: tags } of REAL_CACHED_TAGS) {
+      const genres = parseGenres(tags)
+      const t = tags as Record<string, { tagSlug: string }[]>
+      for (const category of ['Tag', 'Mood', 'Content Warning']) {
+        for (const entry of t[category] ?? []) {
+          expect(genres, `${title} leaked ${category}:${entry.tagSlug}`).not.toContain(entry.tagSlug)
+        }
+      }
+    }
+  })
+})
+
 describe('importBooksPage', () => {
   it('sends a tag-scoped query with limit/offset paging and a bearer token', async () => {
     respond([apiBook()])
@@ -73,8 +100,8 @@ describe('importBooksPage', () => {
     const [url, body, config] = post.mock.calls[0]
     expect(url).toBe('https://api.hardcover.app/v1/graphql')
     expect(config.headers.Authorization).toBe('Bearer tok')
-    expect(body.variables.limit).toBe(50)
-    expect(body.variables.offset).toBe(100) // page 3 → (3-1) * 50
+    expect(body.variables.limit).toBe(500)
+    expect(body.variables.offset).toBe(1000) // page 3 → (3-1) * 500
     expect(body.variables.where).toEqual({
       book_status_id: { _eq: 1 },
       taggings: { tag: { slug: { _eq: 'science-fiction' } } },
@@ -159,7 +186,7 @@ describe('importBooksPage', () => {
   })
 
   it('reports reachedEnd only on a short page', async () => {
-    respond(Array.from({ length: 50 }, (_, i) => apiBook({ id: i, slug: `b${i}` })))
+    respond(Array.from({ length: 500 }, (_, i) => apiBook({ id: i, slug: `b${i}` })))
     expect((await importBooksPage('science-fiction', 1, 'tok')).reachedEnd).toBe(false)
 
     respond([apiBook()])

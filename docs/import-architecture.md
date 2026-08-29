@@ -61,7 +61,41 @@ Hardcover's published limits:
 * Query timeout is 30 seconds; the axios timeout matches
 * `_like`, `_ilike`, `_regex`, `_similar` and their negations are **disabled** by Hardcover — text search stays in Atlas Search against our own mirror, not the API
 
-At 50 books per request, the free daily limit is ~250,000 books/day.
+Measured page sizes against the live API (books ordered by `users_count desc`):
+
+| `limit` | Latency | Notes |
+|---|---|---|
+| 500 @ offset 0 | ~1.0s | |
+| 1000 @ offset 0 | ~1.8s | accepted, no error |
+| 500 @ offset 200,000 | ~1.2s | deep offsets do not degrade |
+
+`PAGE_SIZE` is **500**. Hardcover accepts at least 1000, but 500 keeps a failed
+page cheap to retry — a timeout re-fetches the entire page. At 500 books per
+request the free daily limit is ~2.5M books/day, so request quota is no longer
+the binding constraint; data quality in the long tail is (see below).
+
+---
+
+## Metadata coverage decays with popularity rank
+
+Sampled from the live API, 500 books at a time, ordered by `users_count desc`:
+
+| Popularity rank | Missing `release_year` | Missing a `Genre` tag |
+|---|---|---|
+| 0 – 1,000 | 0% | 0% |
+| ~50,000 | 3.6% | 26% |
+| ~200,000 | 11% | **54%** |
+
+Books with no `Genre` tag are skipped outright, and books with no `release_year`
+are invisible to any bounded year filter. So the effective yield of an import
+falls off a cliff well before the request quota does:
+
+* The first ~25,000 books cost 50 requests and are essentially fully annotated
+* Past ~200,000 the importer discards more books than it keeps
+
+This is why `maxPage` matters more than the daily limit. Import the popular head
+first; the tail costs the same requests and returns progressively less usable
+data.
 
 ---
 
@@ -72,12 +106,12 @@ Each tick processes **one page**:
 1. Load oldest `queued` or `running` job from `scrapeJobs`
 2. Check rate limit against `lastRequestAt` — return `rate_limited` if too soon
 3. Mark job `running`, stamp `lastRequestAt`
-4. POST the GraphQL query with `offset = (currentPage - 1) * 50`
+4. POST the GraphQL query with `offset = (currentPage - 1) * PAGE_SIZE`
 5. Map each book to an upsert (see below)
 6. Bulk upsert into MongoDB (`ordered: false` — partial failures don't abort the page)
 7. Stop condition:
    - Zero books → mark job `done`
-   - Fewer than 50 books → process them, then mark job `done`
+   - Fewer than `PAGE_SIZE` books → process them, then mark job `done`
    - `currentPage` ≥ `maxPage` → mark job `done`
 8. Advance `currentPage` and `pagesScraped`, mark job `running` for next tick
 

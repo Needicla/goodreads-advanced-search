@@ -60,6 +60,7 @@ Do not change this back to a raw hash in the env.
 - `ordered: false` on `bulkWrite` is intentional — partial page failures should not abort the whole page
 - Timeouts **and 429s** revert the job to `queued` (retry same page), not `failed`
 - GraphQL errors arrive inside a **200** body — check `data.errors`, not just the status code
+- `PAGE_SIZE` is 500 (verified against the live API; 1000 also works). Request quota is not the binding constraint — metadata coverage is: past ~200k popularity rank over half of books have no `Genre` tag and get skipped. Import the popular head, not the tail
 - Rate limit default: 1100ms, stored in `appConfig.rateLimitMs`. Hardcover allows 60 req/min, 5,000/day on the free plan
 - Text search stays in Atlas Search against our mirror: Hardcover disables `_ilike`/`_regex`/`_similar`, and its `search` query has no field filtering
 

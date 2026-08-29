@@ -30,7 +30,7 @@ describe('RatingFilters', () => {
   it('offers the standard ratings-count presets with localized labels', () => {
     renderFilters()
     const countGroup = group('Min ratings count')
-    for (const label of ['Any', '≥ 50', '≥ 250', '≥ 1,000', '≥ 2,500']) {
+    for (const label of ['Any', '≥ 50', '≥ 100', '≥ 250', '≥ 1,000', '≥ 2,500']) {
       expect(countGroup.getByRole('button', { name: label })).toBeInTheDocument()
     }
   })

@@ -35,7 +35,7 @@ Add a genre to the scraping queue.
 |---|---|---|---|
 | Genre slug | Yes | — | Hardcover tag slug, e.g. `fantasy`, `science-fiction`. `*` imports all books by popularity |
 | Start page | No | 1 | Resume a partial scrape from a specific page |
-| Max page | No | 25 | Stop after this many pages (50 books/page = up to 1,250 books) |
+| Max page | No | 25 | Stop after this many pages (500 books/page = up to 12,500 books) |
 
 ---
 

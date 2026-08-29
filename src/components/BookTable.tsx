@@ -7,6 +7,12 @@ interface Props {
   loading: boolean
 }
 
+// Hardcover encodes BC as a negative release_year, so a raw render shows
+// "-500" for The Art of War. Present those as "500 BC" instead.
+export function formatYear(year: number): string {
+  return year < 0 ? `${Math.abs(year)} BC` : String(year)
+}
+
 function StarRating({ rating }: { rating: number }) {
   const full = Math.floor(rating)
   const half = rating - full >= 0.5
@@ -102,7 +108,7 @@ export default function BookTable({ books, loading }: Props) {
                 className="py-2.5 pr-4 text-right whitespace-nowrap max-md:inline-block max-md:p-0 max-md:pt-1.5 max-md:pl-2 max-md:text-left max-md:text-xs"
                 style={{ color: 'var(--text-muted)' }}
               >
-                {book.publishedYear ?? <span style={{ color: 'var(--text-faint)' }}>—</span>}
+                {book.publishedYear != null ? formatYear(book.publishedYear) : <span style={{ color: 'var(--text-faint)' }}>—</span>}
               </td>
               <td className="py-2.5 max-w-[200px] max-md:block max-md:p-0 max-md:pt-2 max-md:max-w-none">
                 <div className="flex flex-wrap gap-1">

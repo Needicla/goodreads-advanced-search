@@ -262,9 +262,24 @@ export async function importBooksPage(
     } catch (err: any) {
       // ordered:false — valid documents were written; log the rest, don't crash.
       if (err.name === 'MongoBulkWriteError') {
+        // These are upserts, so successful writes land in nUpserted/nModified.
+        // nInserted is always 0 here and reporting it reads as a total failure.
+        const r = err.result ?? {}
+        const written = (r.nUpserted ?? 0) + (r.nModified ?? 0) + (r.nInserted ?? 0)
+        const writeErrors = err.writeErrors ?? []
         console.error(
-          `[hardcover] ${tagSlug} p${page}: ${err.result?.nInserted ?? 0} inserted, ${err.writeErrors?.length ?? '?'} failed`
+          `[hardcover] ${tagSlug} p${page}: ${written} written, ${writeErrors.length} failed`
         )
+        // Without the reason, a recurring validator mismatch is invisible.
+        for (const we of writeErrors.slice(0, 3)) {
+          const e = we.err ?? we
+          console.error(
+            `[hardcover]   code=${e.code} ${String(e.errmsg).slice(0, 300)}`
+          )
+        }
+        if (writeErrors.length > 3) {
+          console.error(`[hardcover]   ...and ${writeErrors.length - 3} more`)
+        }
       } else {
         throw err
       }

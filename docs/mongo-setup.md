@@ -57,7 +57,12 @@ db.createCollection("books", {
         // Optional: Hardcover has no release_year for every book, and books
         // imported before this field existed will not have it. Deliberately
         // NOT in `required` so those documents stay valid.
-        publishedYear:        { bsonType: ["int", "long"], minimum: 0 },
+        //
+        // The floor is NEGATIVE on purpose. Hardcover encodes BC as a negative
+        // release_year -- The Art of War is -500, Plato's Republic is -400 --
+        // so `minimum: 0` silently rejects every pre-Common-Era classic with a
+        // code 121 validation error.
+        publishedYear:        { bsonType: ["int", "long"], minimum: -5000 },
         genres: {
           bsonType: "array", minItems: 1, uniqueItems: true,
           items: { bsonType: "string", minLength: 1 }

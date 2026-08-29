@@ -34,7 +34,7 @@ db.createCollection("books", {
       additionalProperties: false,
       required: [
         "_id",
-        "goodreadsUrl",
+        "sourceUrl",
         "title",
         "author",
         "avgRating",
@@ -48,11 +48,16 @@ db.createCollection("books", {
       ],
       properties: {
         _id:                  { bsonType: "objectId" },
-        goodreadsUrl:         { bsonType: "string", minLength: 1 },
+        sourceUrl:            { bsonType: "string", minLength: 1 },
+        hardcoverId:          { bsonType: ["int", "long"], minimum: 1 },
         title:                { bsonType: "string", minLength: 1 },
         author:               { bsonType: "string", minLength: 1 },
         avgRating:            { bsonType: ["double", "int", "long", "decimal"], minimum: 0, maximum: 5 },
         numRatings:           { bsonType: ["int", "long"], minimum: 0 },
+        // Optional: Hardcover has no release_year for every book, and books
+        // imported before this field existed will not have it. Deliberately
+        // NOT in `required` so those documents stay valid.
+        publishedYear:        { bsonType: ["int", "long"], minimum: 0 },
         genres: {
           bsonType: "array", minItems: 1, uniqueItems: true,
           items: { bsonType: "string", minLength: 1 }
@@ -161,10 +166,10 @@ db.createCollection("appConfig", {
     $jsonSchema: {
       bsonType: "object",
       additionalProperties: false,
-      required: ["_id", "goodreadsCookie", "rateLimitMs", "schemaVersion", "updatedAt"],
+      required: ["_id", "hardcoverToken", "rateLimitMs", "schemaVersion", "updatedAt"],
       properties: {
         _id:              { bsonType: "string" },        // always "global"
-        goodreadsCookie:  { bsonType: "string" },
+        hardcoverToken:   { bsonType: "string" },
         rateLimitMs:      { bsonType: "int", minimum: 1000 },
         schemaVersion:    { bsonType: "int", minimum: 1 },
         updatedAt:        { bsonType: "date" }
@@ -178,8 +183,10 @@ db.createCollection("appConfig", {
 // Seed the singleton config document
 db.appConfig.insertOne({
   _id: "global",
-  goodreadsCookie: "",
-  rateLimitMs: 3000,
+  hardcoverToken: "",
+  // Hardcover allows 60 requests/minute; 1100ms stays inside it without
+  // draining the burst bucket.
+  rateLimitMs: 1100,
   schemaVersion: 1,
   updatedAt: new Date()
 });
@@ -191,7 +198,10 @@ db.appConfig.insertOne({
 
 ```javascript
 // books: unique URL constraint (primary application key)
-db.books.createIndex({ goodreadsUrl: 1 }, { unique: true, name: "uniq_goodreadsUrl" });
+db.books.createIndex({ sourceUrl: 1 }, { unique: true, name: "uniq_sourceUrl" });
+
+// books: year-range filtering without a collection scan
+db.books.createIndex({ publishedYear: 1 }, { name: "books_by_publishedYear" });
 
 // scrapeJobs: queue management lookups
 db.scrapeJobs.createIndex({ status: 1, createdAt: 1 }, { name: "jobs_by_status_createdAt" });
@@ -241,6 +251,9 @@ Create `books-search-index.json`:
       },
       "numRatings": {
         "type": "number"
+      },
+      "publishedYear": {
+        "type": "number"
       }
     }
   }
@@ -251,6 +264,7 @@ Notes:
 * `genres` uses `lucene.keyword` for exact match filtering (include/exclude)
 * `genresAutocomplete` uses `edgeGram` autocomplete for prefix search in the genre search bar
 * `title` and `author` use `lucene.standard` for fuzzy full-text search
+* `publishedYear` is indexed as a number so the text-search path can apply the same year range as the plain aggregation path. Without it, year filtering silently stops working as soon as a text query is present.
 
 ### 4.2 Create the index (Atlas CLI)
 
@@ -279,6 +293,7 @@ The index builds asynchronously. Status will show `BUILDING` initially, then `RE
 * Genre facet counts are computed live per request via a regular aggregation (`$unwind` → `$group`), never Atlas Search
 * Genre merges (`genreAliases`, managed in the admin panel) are resolved at query/display time — stored documents always carry raw tags
 * All writes must set `schemaVersion`, `createdAt` (insert only), `updatedAt` (every write)
+* `publishedYear` is optional — filter with `$gte`/`$lte`, which never match a missing field, so books with no known year drop out of any bounded range but still appear when both bounds are open
 * Use `$addToSet` for `genres` and `genresAutocomplete` — never overwrite the full array
 
 > This file is the source of truth for recreating the database from scratch (collections, validators, indexes, search index). The one-time `migration/` bootstrap scripts that originally executed it were removed after the migration completed.

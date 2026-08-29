@@ -2,18 +2,20 @@
 
 import { Int32 } from 'mongodb'
 import { getDb } from './mongodb'
-import { scrapeShelfPage } from './scraper'
+import { importBooksPage, HardcoverRateLimitError } from './hardcover'
 import { AppConfig, ScrapeJob, TickResponse } from '@/types'
 
 export async function runOneTick(): Promise<TickResponse> {
   const db = await getDb()
 
   const config = await db.collection<AppConfig>('appConfig').findOne({ _id: 'global' as any })
-  if (!config?.goodreadsCookie) {
-    return { status: 'error', message: 'Goodreads cookie not configured' }
+  if (!config?.hardcoverToken) {
+    return { status: 'error', message: 'Hardcover API token not configured' }
   }
 
-  const rateLimitMs = config.rateLimitMs ?? 10000
+  // Hardcover allows 60 requests/minute, so ~1.1s between ticks stays inside
+  // the per-minute limit without burning the burst bucket.
+  const rateLimitMs = config.rateLimitMs ?? 1100
 
   const job = await db.collection<ScrapeJob>('scrapeJobs').findOne(
     { status: { $in: ['queued', 'running'] } },
@@ -44,20 +46,25 @@ export async function runOneTick(): Promise<TickResponse> {
   let missingRatings = 0
 
   try {
-    const result = await scrapeShelfPage(job.genre, job.currentPage, config.goodreadsCookie)
+    const result = await importBooksPage(job.genre, job.currentPage, config.hardcoverToken)
     booksProcessed = result.booksProcessed
     reachedEnd = result.reachedEnd
     missingRatings = result.missingRatings
   } catch (scrapeErr: any) {
+    // A 429 is not a failure — back off and retry the same page. Treated
+    // alongside timeouts so neither burns the job.
     const isTimeout =
-      scrapeErr.code === 'ECONNABORTED' || scrapeErr.message?.toLowerCase().includes('timeout')
+      scrapeErr instanceof HardcoverRateLimitError ||
+      scrapeErr.code === 'ECONNABORTED' ||
+      scrapeErr.message?.toLowerCase().includes('timeout')
 
     if (isTimeout) {
       await db.collection('scrapeJobs').updateOne(
         { _id: job._id as any },
         { $set: { status: 'queued', updatedAt: new Date() } }
       )
-      return { status: 'error', message: `Timeout — will retry page ${job.currentPage}`, jobId: job._id }
+      const reason = scrapeErr instanceof HardcoverRateLimitError ? 'Rate limited' : 'Timeout'
+      return { status: 'error', message: `${reason} — will retry page ${job.currentPage}`, jobId: job._id }
     }
 
     await db.collection('scrapeJobs').updateOne(

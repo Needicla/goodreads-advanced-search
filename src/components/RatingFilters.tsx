@@ -24,11 +24,12 @@ function PresetButton({
   )
 }
 
-// Groups stack on phones and flow into one row on wider screens. Each group
-// keeps its label and controls inside a single container.
+// Renders its groups as fragment siblings so the parent's flex row can lay
+// them out alongside the year filter: stacked on phones, flowing into one
+// wrapping row on wider screens. Each group keeps its label with its controls.
 export default function RatingFilters({ filters, onChange }: Props) {
   return (
-    <div className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-start md:gap-x-8">
+    <>
       <div>
         <label className="block text-xs mb-1.5 uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
           Min avg rating
@@ -69,6 +70,7 @@ export default function RatingFilters({ filters, onChange }: Props) {
             <option value="avgRating">Avg rating</option>
             <option value="numRatings">Num ratings</option>
             <option value="title">Title</option>
+            <option value="publishedYear">Year published</option>
             <option value="searchRank">Search rank</option>
           </select>
           <button
@@ -81,6 +83,6 @@ export default function RatingFilters({ filters, onChange }: Props) {
           </button>
         </div>
       </div>
-    </div>
+    </>
   )
 }

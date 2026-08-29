@@ -2,7 +2,7 @@
 
 ## Product Vision
 
-A genre-first book discovery web application that allows users to explore books using **combinatorial genre filtering**, rating thresholds, and deterministic sorting — powered by a **curated, append-only Goodreads-derived dataset**.
+A genre-first book discovery web application that allows users to explore books using **combinatorial genre filtering**, rating thresholds, and deterministic sorting — powered by a **curated, append-only dataset imported from the Hardcover API**.
 
 The application prioritizes:
 
@@ -26,19 +26,19 @@ The application prioritizes:
 
 * No user accounts
 * No recommendations or ML ranking
-* No live Goodreads calls from public pages
+* No live Hardcover API calls from public pages — the mirror is served from MongoDB
 * No book deletion
 * No genre deletion and no **automatic** normalization — raw genres only ever expand; admin-curated merges exist but apply at display time and are reversible
-* No visiting individual Goodreads book detail pages
+
 
 ---
 
 ## Core Invariants
 
 * **Book URL is the global unique identifier**
-* Goodreads **book detail pages are never visited** — all data comes from genre shelf pages
+* Only aggregate book metadata is imported — never Hardcover user-owned data (reviews, individual ratings, lists, libraries)
 * A book's genre list is built by accumulation: every genre shelf page it appears on adds that genre
-* Goodreads genre shelf pages are never re-scraped unless the override flag is set explicitly
+* A tag is never re-imported unless the override flag is set explicitly
 * Dataset only **grows** — books and raw genres are never deleted
 * Genres are never normalized automatically; only explicit admin-defined merges are applied — at query/display time, never to stored data, and any merge can be split back apart
 
@@ -53,7 +53,7 @@ The application prioritizes:
 
 ## Data Source
 
-* **Scraping source**: `https://www.goodreads.com/shelf/show/{genre}?page={n}`
+* **Import source**: `POST https://api.hardcover.app/v1/graphql` — `books(where: {taggings: {tag: {slug: {_eq: <tag>}}}}, limit: 50, offset: n)`
 * All fields (title, author, avgRating, numRatings) are extracted from shelf pages
 * Genre association comes from **which shelf page a book was found on**, not from the book itself
 * Existing dataset bootstrapped from `books_raw.jl` (~46k books) via one-time migration

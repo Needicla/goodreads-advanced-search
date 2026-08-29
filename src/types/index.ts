@@ -1,11 +1,13 @@
 // ─── Domain models ────────────────────────────────────────────────────────────
 
 export interface Book {
-  goodreadsUrl: string
+  sourceUrl: string          // canonical Hardcover book page — the application key
+  hardcoverId?: number
   title: string
   author: string
   avgRating: number
   numRatings: number
+  publishedYear?: number     // absent when Hardcover has no release_year on file
   genres: string[]
 }
 
@@ -18,7 +20,7 @@ export interface Genre {
 
 export interface AppConfig {
   _id: 'global'
-  goodreadsCookie: string
+  hardcoverToken: string
   rateLimitMs: number
   schemaVersion: number
   updatedAt: string
@@ -52,12 +54,14 @@ export interface FilterState {
   minRating: number
   maxRating: number
   minRatings: number
+  minYear: number | null   // null = open-ended ("any" lower bound)
+  maxYear: number | null   // null = open-ended ("any" upper bound)
   sortBy: SortField
   sortDir: 'asc' | 'desc'
   page: number
 }
 
-export type SortField = 'avgRating' | 'numRatings' | 'title' | 'searchRank'
+export type SortField = 'avgRating' | 'numRatings' | 'title' | 'publishedYear' | 'searchRank'
 
 export const DEFAULT_FILTERS: FilterState = {
   q: '',
@@ -66,6 +70,8 @@ export const DEFAULT_FILTERS: FilterState = {
   minRating: 0,
   maxRating: 5,
   minRatings: 0,
+  minYear: null,
+  maxYear: null,
   sortBy: 'avgRating',
   sortDir: 'desc',
   page: 1,

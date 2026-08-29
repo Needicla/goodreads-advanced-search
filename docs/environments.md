@@ -20,7 +20,7 @@ Next.js loads `.env.local` automatically in development. No code changes needed 
 | `ADMIN_PASSWORD_HASH_B64` | Base64-encoded bcrypt hash of the admin password (see below) |
 | `IRON_SESSION_SECRET` | Random 32+ character string for session encryption |
 
-> The Goodreads session cookie and rate limit are stored in MongoDB (`appConfig`) and set via the admin UI — not environment variables.
+> The Hardcover API token and rate limit are stored in MongoDB (`appConfig`) and set via the admin UI — not environment variables.
 
 ---
 
@@ -63,7 +63,7 @@ openssl rand -hex 32
 |---|---|
 | `.env.local` | Real secrets for local dev |
 | `.env.*.local` | Any local env variant |
-| `cookie.txt` | Raw Goodreads cookie (local scraping research) |
+| `cookie.txt` | Legacy: raw Goodreads cookie from the pre-Hardcover scraper. No longer used |
 | `books_raw.jl` | Source dataset for initial migration |
 | `tsconfig.tsbuildinfo` | TypeScript incremental build cache |
 

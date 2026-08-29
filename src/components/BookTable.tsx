@@ -62,18 +62,19 @@ export default function BookTable({ books, loading }: Props) {
             <th className="text-left py-2 pr-4 font-medium">Author</th>
             <th className="text-right py-2 pr-4 font-medium">Rating</th>
             <th className="text-right py-2 pr-4 font-medium"># Ratings</th>
+            <th className="text-right py-2 pr-4 font-medium">Year</th>
             <th className="text-left py-2 font-medium">Genres</th>
           </tr>
         </thead>
         <tbody className="max-md:block max-md:space-y-2.5">
           {books.map((book) => (
             <tr
-              key={book.goodreadsUrl}
+              key={book.sourceUrl}
               className="transition-colors md:hover:bg-[var(--bg-surface)] md:border-b md:border-[color:var(--border)] max-md:block max-md:rounded-lg max-md:border max-md:border-[color:var(--border-sub)] max-md:bg-[color:var(--bg-surface)] max-md:p-3"
             >
               <td className="py-2.5 pr-4 max-w-[260px] max-md:block max-md:p-0 max-md:max-w-none">
                 <a
-                  href={book.goodreadsUrl}
+                  href={book.sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:underline transition-colors line-clamp-2 max-md:text-base max-md:font-medium"
@@ -96,6 +97,12 @@ export default function BookTable({ books, loading }: Props) {
                 style={{ color: 'var(--text-muted)' }}
               >
                 {book.numRatings.toLocaleString('en-US')}
+              </td>
+              <td
+                className="py-2.5 pr-4 text-right whitespace-nowrap max-md:inline-block max-md:p-0 max-md:pt-1.5 max-md:pl-2 max-md:text-left max-md:text-xs"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                {book.publishedYear ?? <span style={{ color: 'var(--text-faint)' }}>—</span>}
               </td>
               <td className="py-2.5 max-w-[200px] max-md:block max-md:p-0 max-md:pt-2 max-md:max-w-none">
                 <div className="flex flex-wrap gap-1">

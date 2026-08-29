@@ -5,7 +5,7 @@ import BookTable from '@/components/BookTable'
 import { Book } from '@/types'
 
 const BOOK: Book = {
-  goodreadsUrl: 'https://www.goodreads.com/book/show/1.Dune',
+  sourceUrl: 'https://hardcover.app/books/dune',
   title: 'Dune',
   author: 'Frank Herbert',
   avgRating: 4.27,
@@ -27,7 +27,7 @@ describe('BookTable', () => {
   it('links each title to its Goodreads page in a new tab', () => {
     render(<BookTable books={[BOOK]} loading={false} />)
     const link = screen.getByRole('link', { name: 'Dune' })
-    expect(link).toHaveAttribute('href', BOOK.goodreadsUrl)
+    expect(link).toHaveAttribute('href', BOOK.sourceUrl)
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
   })
@@ -49,7 +49,7 @@ describe('BookTable', () => {
   })
 
   it('renders one row per book', () => {
-    const second: Book = { ...BOOK, goodreadsUrl: 'https://www.goodreads.com/book/show/2.Foundation', title: 'Foundation', author: 'Isaac Asimov', genres: ['scifi'] }
+    const second: Book = { ...BOOK, sourceUrl: 'https://hardcover.app/books/foundation', title: 'Foundation', author: 'Isaac Asimov', genres: ['scifi'] }
     render(<BookTable books={[BOOK, second]} loading={false} />)
     expect(screen.getByRole('link', { name: 'Dune' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Foundation' })).toBeInTheDocument()

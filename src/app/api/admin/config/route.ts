@@ -34,9 +34,9 @@ export async function PUT(req: NextRequest) {
   }
 
   const body = await req.json()
-  const { goodreadsCookie, rateLimitMs } = body
+  const { hardcoverToken, rateLimitMs } = body
 
-  if (typeof goodreadsCookie !== 'string' || typeof rateLimitMs !== 'number') {
+  if (typeof hardcoverToken !== 'string' || typeof rateLimitMs !== 'number') {
     return NextResponse.json({ error: 'Invalid payload' }, { status: 400 })
   }
 
@@ -46,7 +46,7 @@ export async function PUT(req: NextRequest) {
       { _id: 'global' as any },
       {
         $set: {
-          goodreadsCookie,
+          hardcoverToken,
           rateLimitMs: new Int32(rateLimitMs), // validator requires BSON int, not double
           updatedAt: new Date(),               // validator requires BSON date, not string
         },

@@ -6,6 +6,14 @@ import { BooksResponse } from '@/types'
 
 const PAGE_SIZE = 25
 
+// An absent or unparseable bound means "any" on that side rather than 0,
+// which would otherwise silently filter out every book.
+function parseYear(raw: string | null): number | null {
+  if (raw === null || raw.trim() === '') return null
+  const n = parseInt(raw, 10)
+  return Number.isFinite(n) ? n : null
+}
+
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams
 
@@ -16,6 +24,8 @@ export async function GET(req: NextRequest) {
     minRating: parseFloat(sp.get('minRating') || '0'),
     maxRating: parseFloat(sp.get('maxRating') || '5'),
     minRatings: parseInt(sp.get('minRatings') || '0', 10),
+    minYear: parseYear(sp.get('minYear')),
+    maxYear: parseYear(sp.get('maxYear')),
   }
 
   const sortBy = sp.get('sortBy') || 'avgRating'
@@ -60,11 +70,13 @@ export async function GET(req: NextRequest) {
 
     const bookProjection = {
       _id: 0,
-      goodreadsUrl: 1,
+      sourceUrl: 1,
+      hardcoverId: 1,
       title: 1,
       author: 1,
       avgRating: 1,
       numRatings: 1,
+      publishedYear: 1,
       genres: aliased ? canonicalGenresExpr(aliasMap) : 1,
     }
 

@@ -9,6 +9,10 @@ export interface SearchParams {
   minRating: number
   maxRating: number
   minRatings: number
+  // Publication-year bounds. null means open-ended on that side, so
+  // "1980-1999", "2000-any" and "any-2000" are all expressible.
+  minYear?: number | null
+  maxYear?: number | null
 }
 
 // A requested genre matched against the raw tags on books: the canonical
@@ -64,6 +68,16 @@ export function buildSearchExpr(params: SearchParams, aliases: AliasMap = {}): o
     filter.push({ range: { path: 'numRatings', gte: params.minRatings } })
   }
 
+  // Only the supplied bounds are sent, so an open-ended range stays open.
+  // Books with no publishedYear are absent from the index for this path and
+  // therefore drop out of any bounded year range — matching the $match path.
+  if (params.minYear != null || params.maxYear != null) {
+    const range: Record<string, unknown> = { path: 'publishedYear' }
+    if (params.minYear != null) range.gte = params.minYear
+    if (params.maxYear != null) range.lte = params.maxYear
+    filter.push({ range })
+  }
+
   const compound: Record<string, unknown> = { minimumShouldMatch: 1 }
   if (should.length > 0) compound.should = should
   if (filter.length > 0) compound.filter = filter
@@ -108,6 +122,16 @@ export function buildFacetMatch(params: SearchParams, aliases: AliasMap = {}): R
 
   if (params.minRatings > 0) {
     conditions.push({ numRatings: { $gte: params.minRatings } })
+  }
+
+  // $gte/$lte never match a missing field, so books with no known publication
+  // year are excluded from any bounded range but still appear when both
+  // bounds are open.
+  if (params.minYear != null || params.maxYear != null) {
+    const range: Record<string, number> = {}
+    if (params.minYear != null) range.$gte = params.minYear
+    if (params.maxYear != null) range.$lte = params.maxYear
+    conditions.push({ publishedYear: range })
   }
 
   return conditions.length > 0 ? { $and: conditions } : {}

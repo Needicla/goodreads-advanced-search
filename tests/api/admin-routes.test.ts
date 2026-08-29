@@ -36,7 +36,7 @@ describe('admin route guards', () => {
       jobsGET(bare('http://localhost/api/admin/jobs')),
       jobsPOST(bare('http://localhost/api/admin/jobs', jsonInit('POST', { genre: 'fantasy' }))),
       configGET(bare('http://localhost/api/admin/config')),
-      configPUT(bare('http://localhost/api/admin/config', jsonInit('PUT', { goodreadsCookie: 'c', rateLimitMs: 1 }))),
+      configPUT(bare('http://localhost/api/admin/config', jsonInit('PUT', { hardcoverToken: 'c', rateLimitMs: 1 }))),
       tickPOST(bare('http://localhost/api/admin/tick', { method: 'POST' })),
       logsGET(bare('http://localhost/api/admin/logs')),
     ])
@@ -145,10 +145,10 @@ describe('GET/PUT /api/admin/config', () => {
   })
 
   it('returns the singleton config, or 404 when missing', async () => {
-    appConfig.findOne.mockResolvedValue({ _id: 'global', goodreadsCookie: 'ck', rateLimitMs: 10000 })
+    appConfig.findOne.mockResolvedValue({ _id: 'global', hardcoverToken: 'ck', rateLimitMs: 10000 })
     const res = await configGET(authed('http://localhost/api/admin/config'))
     expect(res.status).toBe(200)
-    expect(await res.json()).toMatchObject({ goodreadsCookie: 'ck', rateLimitMs: 10000 })
+    expect(await res.json()).toMatchObject({ hardcoverToken: 'ck', rateLimitMs: 10000 })
 
     appConfig.findOne.mockResolvedValue(null)
     const missing = await configGET(authed('http://localhost/api/admin/config'))
@@ -157,7 +157,7 @@ describe('GET/PUT /api/admin/config', () => {
 
   it('validates the payload shape', async () => {
     const bad = await configPUT(
-      authed('http://localhost/api/admin/config', jsonInit('PUT', { goodreadsCookie: 'c', rateLimitMs: 'fast' }))
+      authed('http://localhost/api/admin/config', jsonInit('PUT', { hardcoverToken: 'c', rateLimitMs: 'fast' }))
     )
     expect(bad.status).toBe(400)
     expect(await bad.json()).toEqual({ error: 'Invalid payload' })
@@ -166,14 +166,14 @@ describe('GET/PUT /api/admin/config', () => {
 
   it('upserts the config with BSON-typed fields (Int32 rate limit, Date timestamp)', async () => {
     const res = await configPUT(
-      authed('http://localhost/api/admin/config', jsonInit('PUT', { goodreadsCookie: 'new-cookie', rateLimitMs: 5000 }))
+      authed('http://localhost/api/admin/config', jsonInit('PUT', { hardcoverToken: 'new-token', rateLimitMs: 5000 }))
     )
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ ok: true })
 
     const [filter, update, opts] = appConfig.updateOne.mock.calls[0]
     expect(filter).toEqual({ _id: 'global' })
-    expect(update.$set.goodreadsCookie).toBe('new-cookie')
+    expect(update.$set.hardcoverToken).toBe('new-token')
     expect(update.$set.rateLimitMs).toBeInstanceOf(Int32)
     expect(update.$set.rateLimitMs.value).toBe(5000)
     expect(update.$set.updatedAt).toBeInstanceOf(Date)

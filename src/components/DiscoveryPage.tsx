@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { FilterState, DEFAULT_FILTERS, BooksResponse, GenresResponse } from '@/types'
 import SearchBar from './SearchBar'
 import RatingFilters from './RatingFilters'
+import YearFilter from './YearFilter'
 import GenrePanel from './GenrePanel'
 import BookTable from './BookTable'
 import Pagination from './Pagination'
@@ -18,6 +19,9 @@ function buildQueryString(filters: FilterState): string {
   if (filters.minRating > 0) p.set('minRating', String(filters.minRating))
   if (filters.maxRating < 5) p.set('maxRating', String(filters.maxRating))
   if (filters.minRatings > 0) p.set('minRatings', String(filters.minRatings))
+  // Omitted entirely when null so the server reads the bound as "any".
+  if (filters.minYear !== null) p.set('minYear', String(filters.minYear))
+  if (filters.maxYear !== null) p.set('maxYear', String(filters.maxYear))
   p.set('sortBy', filters.sortBy)
   p.set('sortDir', filters.sortDir)
   p.set('page', String(filters.page))
@@ -67,6 +71,8 @@ export default function DiscoveryPage() {
     filters.minRating > 0 ||
     filters.maxRating < 5 ||
     filters.minRatings > 0 ||
+    filters.minYear !== null ||
+    filters.maxYear !== null ||
     filters.sortBy !== DEFAULT_FILTERS.sortBy ||
     filters.sortDir !== DEFAULT_FILTERS.sortDir
 
@@ -156,7 +162,10 @@ export default function DiscoveryPage() {
 
           {/* Rating/sort controls: disclosure on phones, always visible from md up */}
           <div className={`${filtersOpen ? 'block' : 'hidden'} md:block`}>
-            <RatingFilters filters={filters} onChange={patch} />
+            <div className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-start md:gap-x-8">
+              <RatingFilters filters={filters} onChange={patch} />
+              <YearFilter filters={filters} onChange={patch} />
+            </div>
           </div>
         </div>
 

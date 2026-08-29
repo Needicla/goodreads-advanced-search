@@ -40,7 +40,7 @@ beforeEach(() => {
       fetchLog.push({ url: u, init })
       const method = init?.method ?? 'GET'
       if (u === '/api/admin/config' && method === 'GET') {
-        return jsonRes({ _id: 'global', goodreadsCookie: 'ck', rateLimitMs: 10000 })
+        return jsonRes({ _id: 'global', hardcoverToken: 'ck', rateLimitMs: 10000 })
       }
       if (u === '/api/admin/jobs') return jsonRes({ jobs: [] })
       if (u === '/api/admin/logs') return jsonRes({ logs: [] })

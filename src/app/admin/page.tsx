@@ -31,7 +31,7 @@ export default function AdminPage() {
   const router = useRouter()
 
   const [config, setConfig] = useState<AppConfig | null>(null)
-  const [cookieDraft, setCookieDraft] = useState('')
+  const [tokenDraft, setTokenDraft] = useState('')
   const [configSaving, setConfigSaving] = useState(false)
   const [configMsg, setConfigMsg] = useState('')
 
@@ -71,7 +71,7 @@ export default function AdminPage() {
     if (!res.ok) return
     const c: AppConfig = await res.json()
     setConfig(c)
-    setCookieDraft(c.goodreadsCookie)
+    setTokenDraft(c.hardcoverToken)
   }, [])
 
   const loadJobs = useCallback(async () => {
@@ -123,8 +123,8 @@ export default function AdminPage() {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        goodreadsCookie: cookieDraft,
-        rateLimitMs: config?.rateLimitMs ?? 10000,
+        hardcoverToken: tokenDraft,
+        rateLimitMs: config?.rateLimitMs ?? 1100,
       }),
     })
     setConfigSaving(false)
@@ -212,13 +212,13 @@ export default function AdminPage() {
           <h2 className="text-sm font-semibold text-zinc-300 uppercase tracking-wider mb-4">Config</h2>
           <div className="bg-zinc-800 rounded-lg border border-zinc-700 p-4 sm:p-5 space-y-4">
             <div>
-              <label className="block text-xs text-zinc-400 mb-1">Goodreads Cookie</label>
+              <label className="block text-xs text-zinc-400 mb-1">Hardcover API Token</label>
               <textarea
-                value={cookieDraft}
-                onChange={(e) => setCookieDraft(e.target.value)}
+                value={tokenDraft}
+                onChange={(e) => setTokenDraft(e.target.value)}
                 rows={4}
                 className="w-full bg-zinc-900 border border-zinc-600 rounded px-3 py-2 text-xs font-mono text-zinc-200 focus:outline-none focus:border-zinc-400 resize-y"
-                placeholder="Paste your Goodreads session cookie here…"
+                placeholder="Paste your Hardcover API token here…"
               />
             </div>
             <div className="flex items-center gap-3">

@@ -8,7 +8,7 @@ vi.mock('@/lib/mongodb', () => ({ getDb: vi.fn() }))
 
 const SAMPLE_BOOKS = [
   {
-    goodreadsUrl: 'https://www.goodreads.com/book/show/1',
+    sourceUrl: 'https://hardcover.app/books/book',
     title: 'Dune',
     author: 'Frank Herbert',
     avgRating: 4.27,

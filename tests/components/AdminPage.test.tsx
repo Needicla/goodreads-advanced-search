@@ -43,7 +43,7 @@ beforeEach(() => {
       const method = init?.method ?? 'GET'
       if (u === '/api/admin/config' && method === 'GET') {
         return state.authOk
-          ? jsonRes({ _id: 'global', goodreadsCookie: 'existing-cookie', rateLimitMs: 10000 })
+          ? jsonRes({ _id: 'global', hardcoverToken: 'existing-token', rateLimitMs: 10000 })
           : jsonRes({ error: 'Unauthorized' }, 401)
       }
       if (u === '/api/admin/config' && method === 'PUT') return jsonRes({ ok: true })
@@ -98,7 +98,7 @@ describe('AdminPage — content and forms', () => {
       expect(screen.getByText(section)).toBeInTheDocument()
     }
 
-    expect(screen.getByPlaceholderText('Paste your Goodreads session cookie here…')).toHaveValue('existing-cookie')
+    expect(screen.getByPlaceholderText('Paste your Hardcover API token here…')).toHaveValue('existing-token')
     expect(screen.getByText('[10:00:00 AM] ✓ magic p3 — 50 books')).toBeInTheDocument()
 
     const jobRow = screen.getByText('magic').closest('tr')!
@@ -154,11 +154,11 @@ describe('AdminPage — content and forms', () => {
     expect(calls('/api/admin/jobs', 'POST')).toHaveLength(0)
   })
 
-  it('saves the Goodreads cookie with the existing rate limit', async () => {
+  it('saves the Hardcover API token with the existing rate limit', async () => {
     await renderAdmin()
 
-    fireEvent.change(screen.getByPlaceholderText('Paste your Goodreads session cookie here…'), {
-      target: { value: 'fresh-cookie' },
+    fireEvent.change(screen.getByPlaceholderText('Paste your Hardcover API token here…'), {
+      target: { value: 'fresh-token' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await flush()
@@ -167,7 +167,7 @@ describe('AdminPage — content and forms', () => {
     const put = calls('/api/admin/config', 'PUT')
     expect(put).toHaveLength(1)
     expect(JSON.parse(String(put[0].init!.body))).toEqual({
-      goodreadsCookie: 'fresh-cookie',
+      hardcoverToken: 'fresh-token',
       rateLimitMs: 10000,
     })
     expect(screen.getByText('Saved.')).toBeInTheDocument()

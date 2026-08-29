@@ -65,7 +65,7 @@ describe('POST /api/admin/auth/login', () => {
     const cookie = await loginAndGetCookie()
 
     const appConfig = makeCollection()
-    appConfig.findOne.mockResolvedValue({ _id: 'global', goodreadsCookie: 'c', rateLimitMs: 10000 })
+    appConfig.findOne.mockResolvedValue({ _id: 'global', hardcoverToken: 'c', rateLimitMs: 10000 })
     ;(getDb as Mock).mockResolvedValue(makeDb({ appConfig }))
 
     const res = await configGET(requestWithCookie('http://localhost/api/admin/config', cookie))

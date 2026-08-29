@@ -73,7 +73,7 @@
 ### Failure Handling
 
 * Non-timeout errors mark the job `failed`
-* Timeout errors (Goodreads rate-limiting hang) requeue for retry
+* Timeout errors and HTTP 429s from Hardcover requeue for retry
 * Job status and progress are visible in the admin panel in real time
 
 ---
@@ -87,7 +87,7 @@
 | `ADMIN_PASSWORD_HASH_B64` | Base64-encoded bcrypt hash of admin password |
 | `IRON_SESSION_SECRET` | At least 32-character random string for session encryption |
 
-The Goodreads session cookie and scraper rate limit are stored in the `appConfig` MongoDB collection and set via the admin UI — they are not environment variables.
+The Hardcover API token and importer rate limit are stored in the `appConfig` MongoDB collection and set via the admin UI — they are not environment variables.
 
 ### Local Development
 

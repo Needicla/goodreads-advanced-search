@@ -50,13 +50,14 @@ describe('RatingFilters', () => {
     expect(onChange).toHaveBeenCalledWith({ minRatings: 1000 })
   })
 
-  it('exposes exactly the four sort fields with stable values', () => {
+  it('exposes exactly the five sort fields with stable values', () => {
     renderFilters()
     const select = screen.getByRole('combobox') as HTMLSelectElement
     expect(Array.from(select.options).map((o) => o.value)).toEqual([
       'avgRating',
       'numRatings',
       'title',
+      'publishedYear',
       'searchRank',
     ])
   })

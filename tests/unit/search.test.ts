@@ -105,3 +105,41 @@ describe('buildFacetMatch', () => {
     })
   })
 })
+
+describe('publication-year filtering', () => {
+  const base = { genres: [], excludeGenres: [], minRating: 0, maxRating: 5, minRatings: 0 }
+
+  it('adds no year condition when both bounds are open', () => {
+    expect(JSON.stringify(buildFacetMatch({ ...base, minYear: null, maxYear: null }))).not.toContain(
+      'publishedYear'
+    )
+    expect(JSON.stringify(buildSearchExpr({ ...base, q: 'x', minYear: null, maxYear: null }))).not.toContain(
+      'publishedYear'
+    )
+  })
+
+  it('builds a closed range for a decade', () => {
+    const match = buildFacetMatch({ ...base, minYear: 1980, maxYear: 1999 }) as any
+    expect(match.$and).toContainEqual({ publishedYear: { $gte: 1980, $lte: 1999 } })
+  })
+
+  it('leaves the upper bound open for "2000 and later"', () => {
+    const match = buildFacetMatch({ ...base, minYear: 2000, maxYear: null }) as any
+    expect(match.$and).toContainEqual({ publishedYear: { $gte: 2000 } })
+  })
+
+  it('leaves the lower bound open for "up to 2000"', () => {
+    const match = buildFacetMatch({ ...base, minYear: null, maxYear: 2000 }) as any
+    expect(match.$and).toContainEqual({ publishedYear: { $lte: 2000 } })
+  })
+
+  it('mirrors open-ended bounds in the Atlas Search path', () => {
+    const expr = buildSearchExpr({ ...base, q: 'dune', minYear: 2000, maxYear: null }) as any
+    expect(expr.compound.filter).toContainEqual({ range: { path: 'publishedYear', gte: 2000 } })
+
+    const closed = buildSearchExpr({ ...base, q: 'dune', minYear: 1980, maxYear: 1989 }) as any
+    expect(closed.compound.filter).toContainEqual({
+      range: { path: 'publishedYear', gte: 1980, lte: 1989 },
+    })
+  })
+})

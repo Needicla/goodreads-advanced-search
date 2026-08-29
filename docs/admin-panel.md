@@ -11,12 +11,12 @@
 
 ## Section 1: Config
 
-### Goodreads Cookie
+### Hardcover API Token
 
-* Paste the raw Goodreads session cookie string
-* Saved to the `appConfig` collection (`goodreadsCookie` field)
+* Paste a Hardcover Personal Access Token (Hardcover → Settings → Hardcover API → New API Key)
+* Saved to the `appConfig` collection (`hardcoverToken` field)
 * Takes effect immediately for all subsequent scraping
-* Refresh it when the session expires — expiry is silent (Goodreads returns page 1 regardless of `?page=`)
+* Refresh it when the token expires — tokens have an expiry chosen at creation, and Hardcover may reset them without notice while the API is in beta
 * Not an environment variable; stored in the database and managed here
 
 ### Rate Limit
@@ -33,7 +33,7 @@ Add a genre to the scraping queue.
 
 | Field | Required | Default | Notes |
 |---|---|---|---|
-| Genre slug | Yes | — | Goodreads shelf slug, e.g. `fantasy`, `science-fiction` |
+| Genre slug | Yes | — | Hardcover tag slug, e.g. `fantasy`, `science-fiction`. `*` imports all books by popularity |
 | Start page | No | 1 | Resume a partial scrape from a specific page |
 | Max page | No | 25 | Stop after this many pages (50 books/page = up to 1,250 books) |
 
@@ -96,4 +96,4 @@ Effect on the public page: the genre sidebar, facet counts, and book genre chips
 
 The scraper runs automatically in the background via the Next.js instrumentation hook — no manual controls needed. It picks up the next queued job, respects the rate limit, and advances page by page until the job is done or fails.
 
-Timeouts from Goodreads requeue the page rather than fail the job — the next tick retries the same page after the rate limit delay.
+Timeouts and HTTP 429s from Hardcover requeue the page rather than fail the job — the next tick retries the same page after the rate limit delay.

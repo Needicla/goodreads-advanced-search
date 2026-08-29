@@ -57,7 +57,7 @@ Steam-style three-state tags — see `genre-filtering-logic.md` for the full sem
 ## Results
 
 * 25 books per page
-* Title links to the Goodreads page (new tab)
+* Title links to the Hardcover book page (new tab)
 * Up to 5 genre chips per book, then a `+N` overflow marker; chips show merged (canonical) names
 * Loading spinner during fetches; explicit empty state when nothing matches
 

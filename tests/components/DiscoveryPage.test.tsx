@@ -10,7 +10,7 @@ import { Book } from '@/types'
 const SIDEBAR_GENRES = ['fantasy', 'magic', 'war']
 
 const BOOK: Book = {
-  goodreadsUrl: 'https://www.goodreads.com/book/show/99.Test',
+  sourceUrl: 'https://hardcover.app/books/test',
   title: 'The Great Test Novel',
   author: 'Testy McAuthor',
   avgRating: 4.5,

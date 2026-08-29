@@ -2,15 +2,18 @@ import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest'
 import { Int32 } from 'mongodb'
 import { runOneTick } from '@/lib/ticker'
 import { getDb } from '@/lib/mongodb'
-import { scrapeShelfPage } from '@/lib/scraper'
+import { importBooksPage } from '@/lib/hardcover'
 import { makeDb, makeCollection, type MockCollection } from '../helpers/mockDb'
 
 vi.mock('@/lib/mongodb', () => ({ getDb: vi.fn() }))
-vi.mock('@/lib/scraper', () => ({ scrapeShelfPage: vi.fn() }))
+vi.mock('@/lib/hardcover', async (orig) => ({
+  ...(await orig() as object),
+  importBooksPage: vi.fn(),
+}))
 
-const scrape = scrapeShelfPage as Mock
+const scrape = importBooksPage as Mock
 
-const CONFIG = { _id: 'global', goodreadsCookie: 'sess=abc', rateLimitMs: 10000 }
+const CONFIG = { _id: 'global', hardcoverToken: 'hc-token', rateLimitMs: 10000 }
 
 function job(overrides: Record<string, unknown> = {}) {
   return {
@@ -37,12 +40,12 @@ describe('runOneTick', () => {
     appConfig.findOne.mockResolvedValue(CONFIG)
   })
 
-  it('errors out when the Goodreads cookie is not configured', async () => {
+  it('errors out when the Hardcover API token is not configured', async () => {
     appConfig.findOne.mockResolvedValue(null)
-    expect(await runOneTick()).toEqual({ status: 'error', message: 'Goodreads cookie not configured' })
+    expect(await runOneTick()).toEqual({ status: 'error', message: 'Hardcover API token not configured' })
 
-    appConfig.findOne.mockResolvedValue({ ...CONFIG, goodreadsCookie: '' })
-    expect(await runOneTick()).toEqual({ status: 'error', message: 'Goodreads cookie not configured' })
+    appConfig.findOne.mockResolvedValue({ ...CONFIG, hardcoverToken: '' })
+    expect(await runOneTick()).toEqual({ status: 'error', message: 'Hardcover API token not configured' })
     expect(scrape).not.toHaveBeenCalled()
   })
 
@@ -89,7 +92,7 @@ describe('runOneTick', () => {
       genre: 'fantasy',
       currentPage: 3,
     })
-    expect(scrape).toHaveBeenCalledWith('fantasy', 3, 'sess=abc')
+    expect(scrape).toHaveBeenCalledWith('fantasy', 3, 'hc-token')
 
     // First update marks it running and stamps the rate-limit checkpoint.
     const first = scrapeJobs.updateOne.mock.calls[0]

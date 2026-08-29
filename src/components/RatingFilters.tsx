@@ -8,7 +8,13 @@ interface Props {
 }
 
 const RATING_PRESETS = [0, 3, 3.5, 4, 4.25, 4.5]
-const MIN_RATINGS_PRESETS = [0, 1000, 10000, 100000, 500000]
+
+// Scaled for Hardcover, not Goodreads. Hardcover's most-shelved titles carry
+// roughly 4,000-8,500 ratings (Dune ~6.4k, Project Hail Mary ~8.3k) where the
+// same books have 1M+ on Goodreads — about a 200x difference. The inherited
+// [1000, 10000, 100000, 500000] scale left three of five presets matching
+// nothing. Re-tune against your own dataset once an import has run.
+const MIN_RATINGS_PRESETS = [0, 50, 250, 1000, 2500]
 
 function PresetButton({
   active, onClick, children,

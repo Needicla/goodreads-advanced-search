@@ -3,6 +3,7 @@ import { getIronSession } from 'iron-session'
 import { sessionOptions, SessionData } from '@/lib/auth'
 import { getDb } from '@/lib/mongodb'
 import { ScrapeJob } from '@/types'
+import { ALL_BOOKS } from '@/lib/hardcover'
 import { ObjectId, Int32 } from 'mongodb'
 
 async function requireAuth(req: NextRequest) {
@@ -77,12 +78,16 @@ export async function POST(req: NextRequest) {
 
     await db.collection('scrapeJobs').insertOne(job as any)
 
-    // Ensure genre is registered
-    await db.collection('genres').updateOne(
-      { _id: genre as any },
-      { $setOnInsert: { _id: genre, schemaVersion: new Int32(1), createdAt: now, updatedAt: now } },
-      { upsert: true }
-    )
+    // Ensure genre is registered. ALL_BOOKS is a job sentinel, not a genre --
+    // registering it would put a literal "*" in the sidebar. The genres an
+    // ALL_BOOKS run discovers are registered by the importer instead.
+    if (genre !== ALL_BOOKS) {
+      await db.collection('genres').updateOne(
+        { _id: genre as any },
+        { $setOnInsert: { _id: genre, schemaVersion: new Int32(1), createdAt: now, updatedAt: now } },
+        { upsert: true }
+      )
+    }
 
     return NextResponse.json({ job })
   } catch (err) {

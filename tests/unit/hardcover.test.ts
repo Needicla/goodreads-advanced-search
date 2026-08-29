@@ -11,6 +11,7 @@ vi.mock('@/lib/mongodb', () => ({ getDb: vi.fn() }))
 const post = (axios as unknown as { post: Mock }).post
 
 let books: MockCollection
+let genres: MockCollection
 
 function apiBook(overrides: Record<string, unknown> = {}) {
   return {
@@ -34,7 +35,8 @@ function respond(list: unknown[]) {
 beforeEach(() => {
   vi.clearAllMocks()
   books = makeCollection()
-  ;(getDb as Mock).mockResolvedValue(makeDb({ books }))
+  genres = makeCollection()
+  ;(getDb as Mock).mockResolvedValue(makeDb({ books, genres }))
 })
 
 describe('parseGenres', () => {
@@ -210,5 +212,51 @@ describe('importBooksPage', () => {
   it('surfaces GraphQL errors returned inside a 200 response', async () => {
     post.mockResolvedValue({ data: { errors: [{ message: 'field not found' }] } })
     await expect(importBooksPage('science-fiction', 1, 'tok')).rejects.toThrow('field not found')
+  })
+})
+
+// The genres collection drives the sidebar. It used to be written only by the
+// jobs route, which registers the job's own genre -- so an ALL_BOOKS import
+// discovered thousands of genres and registered none of them, leaving the
+// sidebar empty except for a literal "*".
+describe('genre registration', () => {
+  it('registers every genre discovered on the page', async () => {
+    respond([
+      apiBook({ cached_tags: { Genre: [{ tagSlug: 'scifi' }, { tagSlug: 'classics' }] } }),
+      apiBook({ id: 2, slug: 'b', cached_tags: { Genre: [{ tagSlug: 'horror' }] } }),
+    ])
+    await importBooksPage(ALL_BOOKS, 1, 'tok')
+
+    const registered = genres.bulkWrite.mock.calls[0][0].map(
+      (op: any) => op.updateOne.filter._id
+    )
+    expect(registered.sort()).toEqual(['classics', 'horror', 'scifi'])
+  })
+
+  it('deduplicates a genre shared by several books on one page', async () => {
+    respond([
+      apiBook({ cached_tags: { Genre: [{ tagSlug: 'scifi' }] } }),
+      apiBook({ id: 2, slug: 'b', cached_tags: { Genre: [{ tagSlug: 'scifi' }] } }),
+    ])
+    await importBooksPage(ALL_BOOKS, 1, 'tok')
+
+    expect(genres.bulkWrite.mock.calls[0][0]).toHaveLength(1)
+  })
+
+  it('upserts genres without rewriting createdAt on ones already known', async () => {
+    respond([apiBook()])
+    await importBooksPage(ALL_BOOKS, 1, 'tok')
+
+    const { update, upsert } = genres.bulkWrite.mock.calls[0][0][0].updateOne
+    expect(upsert).toBe(true)
+    expect(update.$setOnInsert.schemaVersion.valueOf()).toBe(1)
+    expect(update.$set).toBeUndefined()
+  })
+
+  it('does not register a genre for a book that was skipped', async () => {
+    respond([apiBook({ cached_tags: null })])
+    await importBooksPage(ALL_BOOKS, 1, 'tok')
+
+    expect(genres.bulkWrite).not.toHaveBeenCalled()
   })
 })

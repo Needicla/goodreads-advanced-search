@@ -197,6 +197,10 @@ export async function importBooksPage(
   let missingRatings = 0
   let skipped = 0
 
+  // Every genre discovered on this page, registered below so the sidebar can
+  // list it. A `*` import discovers thousands of genres that no job ever names.
+  const seenGenres = new Set<string>()
+
   for (const b of raw) {
     const title = b.title?.trim()
     if (!title) {
@@ -213,6 +217,7 @@ export async function importBooksPage(
       skipped++
       continue
     }
+    for (const g of genres) seenGenres.add(g)
 
     const author = parseAuthor(b) ?? 'Unknown'
     const sourceUrl = bookUrl(b.slug, b.id)
@@ -280,6 +285,40 @@ export async function importBooksPage(
         if (writeErrors.length > 3) {
           console.error(`[hardcover]   ...and ${writeErrors.length - 3} more`)
         }
+      } else {
+        throw err
+      }
+    }
+  }
+
+  // Register discovered genres so /api/genres can list them. Without this the
+  // sidebar only ever shows genres that were explicitly named by a job, which
+  // for an ALL_BOOKS import means nothing usable.
+  if (seenGenres.size > 0) {
+    const db = await getDb()
+    const genreOps = [...seenGenres].map((g) => ({
+      updateOne: {
+        filter: { _id: g as never },
+        update: {
+          $setOnInsert: {
+            schemaVersion: new Int32(1),
+            createdAt: now,
+            updatedAt: now,
+          },
+        },
+        upsert: true,
+      },
+    }))
+    try {
+      await db.collection('genres').bulkWrite(genreOps as never, { ordered: false })
+    } catch (err: unknown) {
+      // A genre that fails to register costs the sidebar an entry, not the
+      // import -- the books themselves are already written.
+      const e = err as { name?: string; writeErrors?: unknown[] }
+      if (e.name === 'MongoBulkWriteError') {
+        console.error(
+          `[hardcover] ${tagSlug} p${page}: ${e.writeErrors?.length ?? '?'} genres failed to register`
+        )
       } else {
         throw err
       }

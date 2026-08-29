@@ -131,6 +131,27 @@ Books are keyed by `sourceUrl` (`https://hardcover.app/books/{slug}`, unique ind
 
 ---
 
+## Genre registration
+
+The `genres` collection drives the sidebar; the `genres` array on each book
+drives filtering. They are populated by different code, and both are required.
+
+* The **jobs route** registers the genre a job names. `*` (`ALL_BOOKS`) is a
+  sentinel, not a genre, and is deliberately not registered -- doing so puts a
+  literal `*` in the sidebar
+* The **importer** registers every genre it discovers in `cached_tags`
+
+Without the second, an `ALL_BOOKS` import writes thousands of genres onto books
+and registers none of them, so the sidebar comes up empty while filtering by a
+known slug still works. Genres are `$setOnInsert`-only upserts, so re-importing
+never rewrites `createdAt`.
+
+Hardcover's tag vocabulary is uncurated -- expect UUIDs, bare numbers and date
+ranges among the ~5,400 slugs a 25k import discovers. The sidebar sorts by facet
+count, so real genres surface and the noise sinks.
+
+---
+
 ## Parsing jsonb defensively
 
 `cached_tags` and `cached_contributors` are `jsonb` blobs whose exact shape is not contractual — Hardcover's docs describe the API as in beta and "heavily in flux". Both parsers in `src/lib/hardcover.ts` accept several plausible shapes and degrade to an empty result rather than throwing:
